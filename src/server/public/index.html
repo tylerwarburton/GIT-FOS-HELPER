@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>git-fos-helper</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --panel: #161b22;
+        --panel-2: #1c2330;
+        --border: #2a3441;
+        --text: #e6edf3;
+        --muted: #8b98a5;
+        --accent: #4f9cf9;
+        --accent-dim: #1f6feb33;
+        --good: #3fb950;
+        --warn: #d29922;
+        --bad: #f85149;
+        --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 28px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #12171f, #0d1117);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      header h1 {
+        font-size: 16px;
+        margin: 0;
+        letter-spacing: 0.3px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo {
+        width: 22px; height: 22px; border-radius: 6px;
+        background: linear-gradient(135deg, var(--accent), #7c4dff);
+        display: inline-block;
+      }
+      .sub { color: var(--muted); font-weight: 400; font-size: 12px; }
+      main { padding: 24px 28px; max-width: 1100px; margin: 0 auto; }
+      .row { display: flex; gap: 16px; flex-wrap: wrap; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 22px; }
+      .stat { text-align: left; }
+      .stat .n { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+      .stat .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+      .toolbar {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      button {
+        font-family: var(--sans); font-size: 13px; font-weight: 550;
+        color: #fff; background: var(--accent); border: none;
+        padding: 9px 16px; border-radius: 8px; cursor: pointer;
+        transition: filter .15s ease, opacity .15s ease;
+      }
+      button:hover { filter: brightness(1.1); }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+      button.ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+      label.toggle { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
+      .jobline { font-family: var(--mono); font-size: 12.5px; color: var(--muted); min-height: 18px; }
+      .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+      .dot.idle { background: var(--muted); }
+      .dot.run { background: var(--accent); animation: pulse 1.1s infinite; }
+      .dot.ok { background: var(--good); }
+      .dot.err { background: var(--bad); }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 26px 0 12px; }
+      .repo {
+        border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+        margin-bottom: 10px; background: var(--panel);
+        display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: start;
+      }
+      .score {
+        font-family: var(--mono); font-weight: 700; font-size: 18px;
+        width: 52px; height: 52px; border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--accent-dim); color: var(--accent);
+      }
+      .score.lo { background: #d2992222; color: var(--warn); }
+      .score.hi { background: #3fb95022; color: var(--good); }
+      .repo .name { font-weight: 600; }
+      .repo .name a { color: var(--text); text-decoration: none; }
+      .repo .name a:hover { color: var(--accent); }
+      .repo .rationale { color: var(--muted); font-size: 13px; margin-top: 4px; }
+      .tags { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+      .tag { font-size: 11px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; }
+      .tag.flag { color: var(--bad); border-color: #f8514955; }
+      .meta { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .empty { color: var(--muted); padding: 30px; text-align: center; border: 1px dashed var(--border); border-radius: 10px; }
+      .spend { font-family: var(--mono); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><span class="logo"></span> git-fos-helper <span class="sub">operator console</span></h1>
+      <div class="jobline" id="spend"></div>
+    </header>
+    <main>
+      <div class="stats" id="stats"></div>
+
+      <div class="card">
+        <div class="toolbar">
+          <button id="run">Run research</button>
+          <label class="toggle"><input type="checkbox" id="stub" /> stub (offline, no spend)</label>
+          <button class="ghost" id="refresh">Refresh</button>
+        </div>
+        <div class="jobline" id="job"><span class="dot idle"></span>idle</div>
+      </div>
+
+      <h2>Qualified repositories</h2>
+      <div id="repos"></div>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let polling = null;
+
+      async function api(path, opts) {
+        const r = await fetch(path, opts);
+        if (!r.ok && r.status !== 202 && r.status !== 409) throw new Error((await r.json()).error || r.statusText);
+        return r.json();
+      }
+
+      function scoreClass(n) { return n >= 75 ? "hi" : n >= 50 ? "" : "lo"; }
+
+      function renderStats(counts, spend) {
+        const order = ["qualified", "active", "discovered", "paused", "blacklisted"];
+        $("stats").innerHTML = order
+          .map((k) => `<div class="card stat"><div class="n">${counts[k] ?? 0}</div><div class="l">${k}</div></div>`)
+          .join("");
+        $("spend").innerHTML = `total spend <span class="spend">$${(spend ?? 0).toFixed(4)}</span>`;
+      }
+
+      function renderJob(job) {
+        let cls = "idle", text = job.message || "idle";
+        if (job.running) cls = "run";
+        else if (job.error) { cls = "err"; text = "error: " + job.error; }
+        else if (job.finishedAt) cls = "ok";
+        $("job").innerHTML = `<span class="dot ${cls}"></span>${text}`;
+        $("run").disabled = job.running;
+      }
+
+      function renderRepos(repos) {
+        if (!repos.length) {
+          $("repos").innerHTML = `<div class="empty">No qualified repos yet. Run research to populate the shortlist.</div>`;
+          return;
+        }
+        $("repos").innerHTML = repos
+          .map((r) => {
+            const h = r.health || {};
+            const tags = [];
+            if (r.primaryLanguage) tags.push(`<span class="tag">${r.primaryLanguage}</span>`);
+            if (h.hasContributingGuide) tags.push(`<span class="tag">CONTRIBUTING</span>`);
+            if (h.hasPrTemplate) tags.push(`<span class="tag">PR template</span>`);
+            if (h.hasCi) tags.push(`<span class="tag">CI</span>`);
+            if (h.forbidsAiContributions) tags.push(`<span class="tag flag">forbids AI</span>`);
+            const s = r.qualifyScore ?? 0;
+            return `<div class="repo">
+              <div class="score ${scoreClass(s)}">${s}</div>
+              <div>
+                <div class="name"><a href="${r.url}" target="_blank" rel="noopener">${r.fullName}</a></div>
+                <div class="rationale">${r.qualifyRationale ? escapeHtml(r.qualifyRationale) : ""}</div>
+                <div class="tags">${tags.join("")}</div>
+              </div>
+              <div class="meta">${r.stars.toLocaleString()} ★${h.openIssues != null ? `<br>${h.openIssues} issues` : ""}</div>
+            </div>`;
+          })
+          .join("");
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      }
+
+      async function refresh() {
+        const [status, reposResp] = await Promise.all([api("/api/status"), api("/api/repos?status=qualified")]);
+        renderStats(status.counts, status.spendUsd);
+        renderJob(status.job);
+        renderRepos(reposResp.repos);
+        // Keep polling while a job runs.
+        if (status.job.running && !polling) polling = setInterval(refresh, 2000);
+        if (!status.job.running && polling) { clearInterval(polling); polling = null; }
+      }
+
+      $("run").onclick = async () => {
+        const stub = $("stub").checked;
+        await api("/api/research?stub=" + (stub ? "1" : "0"), { method: "POST" });
+        await refresh();
+        if (!polling) polling = setInterval(refresh, 2000);
+      };
+      $("refresh").onclick = refresh;
+
+      refresh().catch((e) => ($("job").textContent = "error: " + e.message));
+    </script>
+  </body>
+</html>

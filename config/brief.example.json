@@ -1,0 +1,15 @@
+{
+  "$comment": "Copy to config/brief.json and edit. brief.json is gitignored.",
+  "targetLanguages": ["TypeScript", "JavaScript", "Python", "Go"],
+  "targetDomains": ["developer-tools", "cli", "web-frameworks", "libraries"],
+  "minStars": 500,
+  "maxStars": 60000,
+  "requireActiveWithinDays": 30,
+  "requireContributingGuide": true,
+  "excludeIfForbidsAi": true,
+  "contributionTypesEnabled": ["lint_test_docs", "bug_fix"],
+  "maxOpenPrsPerRepo": 1,
+  "maxReposPerRun": 10,
+  "blacklist": ["curl/curl"],
+  "githubToken": "env:GITHUB_TOKEN"
+}
