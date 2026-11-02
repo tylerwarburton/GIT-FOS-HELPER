@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.test-dist/
+.test-tmp/
 data/
 config/brief.json
 *.log

@@ -1,6 +1,6 @@
 # GIT-FOS-HELPER — Design
 
-A tool that leverages the Claude CLI to find healthy, popular open-source projects on
+A tool that leverages a local Claude Code or Codex CLI to find healthy, popular open-source projects on
 GitHub and prepare high-quality contributions — bug fixes, review comments, tests, docs,
 and (eventually) refactors — for a human to approve before anything is submitted.
 
@@ -40,12 +40,12 @@ of defensible contributions** over throughput:
    ANALYZE ──▶ GENERATE ──▶ VALIDATE ──▶ HUMAN REVIEW ──▶ SUBMIT ──▶ TRACK
 ```
 
-Two distinct Claude surfaces:
+Two model workloads, routed through the configured local CLI:
 
 - **Research agent (breadth).** Judges which repos welcome help and have a healthy,
   mergeable PR culture — reads CONTRIBUTING.md, scans recent merged-vs-rejected PRs, spots
   anti-AI policies. Returns a ranked shortlist *with rationale*, not a numeric filter.
-- **Claude Code headless (`claude -p`, depth).** Per repo: analyze a clone, generate one
+- **Headless coding agent (`claude -p` or `codex exec`, depth).** Per repo: analyze a clone, generate one
   tightly-scoped change, then adversarially self-review it ("why would a maintainer
   reject this?").
 
@@ -55,9 +55,9 @@ Two distinct Claude surfaces:
 |------------|--------------------------|------------------------------------------|-------------------|
 | Discover   | brief                    | candidate repos                          | research agent    |
 | Qualify    | candidates               | ranked shortlist + rationale             | research agent    |
-| Analyze    | one qualified repo (clone)| concrete opportunities (w/ success crit.)| `claude -p`       |
-| Generate   | one opportunity          | branch + tightly-scoped diff             | `claude -p`       |
-| Validate   | diff                     | test/lint/build results + self-review    | project CI + `claude -p` |
+| Analyze    | one qualified repo (clone)| concrete opportunities (w/ success crit.)| configured local model CLI |
+| Generate   | one opportunity          | branch + tightly-scoped diff             | configured local model CLI |
+| Validate   | diff                     | base/head test evidence + self-review     | Docker + configured model CLI |
 | Review     | validated proposal       | approve / reject / edit                  | human             |
 | Submit     | approved proposal        | PR or PR-review-comments                 | `gh` CLI          |
 | Track      | submission               | outcome (merged/rejected/changes/ignored)| poller            |
@@ -92,8 +92,9 @@ Tables (SQLite):
 - **Orchestrator:** Node.js + TypeScript (same runtime as Claude Code; natural fit for
   `gh` CLI, GitHub API, and a later web review UI).
 - **Store:** SQLite via `better-sqlite3` (synchronous, embedded, zero-ops).
-- **Claude depth calls:** headless `claude -p ... --output-format json` as child processes.
-- **Research breadth calls:** Claude agent with GitHub/web tooling (interface abstracted;
+- **Model calls:** headless `claude -p ... --output-format stream-json` or `codex exec --json`,
+  both as cancellable child processes using saved subscription authentication.
+- **Research breadth calls:** configured local agent over deterministic GitHub facts (interface abstracted;
   see `src/research`).
 - **GitHub actions:** `gh` CLI (fork/branch/push/PR/review).
 

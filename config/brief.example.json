@@ -8,8 +8,45 @@
   "requireContributingGuide": true,
   "excludeIfForbidsAi": true,
   "contributionTypesEnabled": ["lint_test_docs", "bug_fix"],
+
+  "$comment_openprs": "maxOpenPrsPerRepo: 0 means ZERO (submissions disabled); null means unlimited. It is checked at generate as well as submit, so no tokens are spent on work that cannot ship.",
   "maxOpenPrsPerRepo": 1,
   "maxReposPerRun": 10,
+  "scanPoolSize": 24,
+  "perLanguageDepth": 25,
+  "reanalyzeCooldownDays": 14,
+  "maxOpportunitiesPerRepo": 5,
+  "$comment_clone": "maxCloneMb bounds the Tier-0 clone by GitHub's declared repo size (MB). Tier 0 costs $0.00 in tokens but a full blobless clone in disk and wall clock, so a large sweep can front-load gigabytes before a token is spent. A repo over the cap is not cloned and not assessed until you raise this. null = no cap.",
+  "maxCloneMb": 500,
+  "maxSpendTotalUsd": 25,
   "blacklist": ["curl/curl"],
-  "githubToken": "env:GITHUB_TOKEN"
+  "githubToken": "env:GITHUB_TOKEN",
+
+  "$comment_budgets": "All four spend layers. budgets.totalUsd overrides the legacy maxSpendTotalUsd. dailyUsd is the one most worth setting: without it the only brake on an unattended loop is the lifetime cap, and generate costs up to $1.50 a call. perStageUsd is keyed by pipeline stage (qualify, analyze, generate, validate, submit); perCallUsd by tier (qualify, scan, deep, generate, validate, review) and can only ever LOWER a tier's ceiling.",
+  "budgets": {
+    "totalUsd": 25,
+    "dailyUsd": 5,
+    "perStageUsd": { "generate": 10 },
+    "perCallUsd": {}
+  },
+  "maxConcurrentJobs": 3,
+
+  "$comment_claude": "How the local claude CLI is invoked. models overrides the per-tier model pinned in src/claude/profiles.ts (valid tiers: qualify, scan, deep, generate, validate, review) — an unknown tier name is a load error, not a silent no-op. claudeBinPath is only needed when 'claude' is not on PATH (an npm -g install leaves a .cmd shim). This tool bills to the claude.ai subscription ONLY: apiKeySource=none / provider=firstParty is enforced unconditionally in src/claude/index.ts before any spend, there is no API-key code path, and there is no setting to disable that.",
+  "modelEngine": "claude",
+  "models": {},
+  "claudeBinPath": null,
+  "$comment_codex": "Set modelEngine to codex to use saved Codex CLI / ChatGPT authentication. codexModels overrides individual tiers; absent tiers use the CLI default. API-key environment variables are stripped from Codex children.",
+  "codexModels": {},
+  "codexBinPath": null,
+
+  "$comment_identity": "gitAuthor is REQUIRED before a live submit: without it commits are authored by the synthetic git-fos-helper@localhost and 'gfh submit --live' refuses them. Use the email of the account 'gh' is authenticated as (its GitHub noreply address is fine).",
+  "gitAuthor": { "name": "Your Name", "email": "0000000+youruser@users.noreply.github.com" },
+  "dcoSignoff": true,
+
+  "$comment_submit": "dryRunSubmit only ever KEEPS the rehearsal default; an explicit --live always wins. aiDisclosure: a string replaces the default sentence, false omits it.",
+  "dryRunSubmit": true,
+  "aiDisclosure": true,
+
+  "$comment_review": "editorCommand opens an opportunity's worktree for local review. GFH_EDITOR and VISUAL override it.",
+  "editorCommand": "code -n"
 }
